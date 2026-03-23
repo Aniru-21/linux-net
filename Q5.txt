@@ -1,0 +1,78 @@
+5) Write a UDP client server application by creating a bus topology with 10 nodes.
+Make node1 as client and node7 as server.
+ n0 ----- n1 ----- n2 ----- n3 ----- n4 ----- n5 ----- n6 ----- n7 ----- n8 ----- n9
+Client Server
+Start the client at 2 sec and stop it at 5 sec. Assign the network address: 192.168.0.0/16.
+Execute the program by passing the arguments through command line:
+maxpacketcount = 5, packetsize = 256, interval = 2 sec.
+Capture the packets from node7.
+Show the output on:
+a) Command prompt
+b) Pyviz visualizer
+c) NetAnim animator
+d) tcpdump
+e) Wireshark
+#include "ns3/core-module.h"
+#include "ns3/csma-module.h"
+#include "ns3/applications-module.h"
+#include "ns3/netanim-module.h"
+#include "ns3/internet-module.h"
+#include "ns3/mobility-module.h"
+using namespace ns3;
+NS_LOG_COMPONENT_DEFINE ("UdpClientServerExample");
+int main (int argc, char *argv[])
+{
+ LogComponentEnable ("UdpClient", LOG_LEVEL_INFO);
+ LogComponentEnable ("UdpServer", LOG_LEVEL_INFO);
+ uint32_t maxPacketCount = 5;
+ uint32_t packetSize = 256;
+ double interval = 2.0;
+ CommandLine cmd (__FILE__);
+ cmd.AddValue ("maxPacketCount", "Maximum number of packets", maxPacketCount);
+ cmd.AddValue ("packetSize", "Size of each packet", packetSize);
+ cmd.AddValue ("interval", "Interval between packets (seconds)", interval);
+ cmd.Parse (argc, argv);
+ Time interPacketInterval = Seconds (interval)
+ NodeContainer n;
+ n.Create (10);
+SIES College of Management Studies MCA, Sem-II(NEP)
+Roll No: 092
+Lab Batch: 4
+MCA Programme Batch: 2025-27
+Subject: MCAL27 Networking With Linux Lab [NEP 2020 Pattern]
+Academic Year Second Half 2025-26
+ InternetStackHelper internet;
+ internet.Install (n);
+ CsmaHelper csma;
+ csma.SetChannelAttribute ("DataRate", DataRateValue (DataRate (5000000)));
+ csma.SetChannelAttribute ("Delay", TimeValue (MilliSeconds (2)));
+ NetDeviceContainer devices = csma.Install (n);
+ Ipv4AddressHelper ipv4;
+ ipv4.SetBase ("192.168.0.0", "255.255.0.0");
+ Ipv4InterfaceContainer interfaces = ipv4.Assign (devices);
+ uint16_t port = 4000;
+ Address serverAddress (interfaces.GetAddress (6));
+ UdpServerHelper server (port);
+ ApplicationContainer serverApp = server.Install (n.Get (6));
+ serverApp.Start (Seconds (1.0));
+ serverApp.Stop (Seconds (10.0));
+ UdpClientHelper client (serverAddress, port);
+ client.SetAttribute ("MaxPackets", UintegerValue (maxPacketCount));
+ client.SetAttribute ("Interval", TimeValue (interPacketInterval));
+ client.SetAttribute ("PacketSize", UintegerValue (packetSize));
+ ApplicationContainer clientApp = client.Install (n.Get (0));
+ clientApp.Start (Seconds (2.0));
+ clientApp.Stop (Seconds (5.0));
+ MobilityHelper mobility;
+ mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
+ mobility.Install (n);
+ AnimationInterface anim ("Q5.xml");
+for (uint32_t i = 0; i < n.GetN (); i++)
+{
+ anim.SetConstantPosition (n.Get(i), 100 + (120 * i), 200);
+}
+ csma.EnablePcap ("Q5", devices.Get (6), true);
+ Simulator::Stop (Seconds (10.0));
+ Simulator::Run ();
+ Simulator::Destroy ();
+}
